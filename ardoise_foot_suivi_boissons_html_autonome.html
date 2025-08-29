@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ardoise Foot – Suivi des boissons</title>
+  <style>
+    body { font-family: sans-serif; background:#111; color:#eee; padding:20px; }
+    .btn { display:inline-block; margin:5px; padding:10px 15px; background:#ef4444; color:#fff; border-radius:8px; cursor:pointer; }
+    .btn:hover { background:#dc2626; }
+    table { width:100%; margin-top:20px; border-collapse:collapse; }
+    th, td { border:1px solid #555; padding:8px; text-align:left; }
+    th { background:#222; }
+    .summary-item { display:flex; align-items:center; justify-content:space-between; margin-bottom:5px; }
+  </style>
+</head>
+<body>
+<h1>Ardoise Foot</h1>
+<h2>Joueurs</h2>
+<div id="players"></div>
+<h2>Boissons</h2>
+<div id="drinks"></div>
+<h2>Historique</h2>
+<table>
+  <thead><tr><th>Date</th><th>Joueur</th><th>Boisson</th><th>Prix</th></tr></thead>
+  <tbody id="history"></tbody>
+</table>
+<h2>Récap</h2>
+<div id="summary"></div>
+
+<script>
+const STORAGE_KEY='ardoiseFootEntries';
+const players = ['Aurel','Franck','Victor','Antoine','Ben','Bruno','Clement Poulet','Clement Povse','Enzo','Evan','Fabian','Guillaume L','Hadi','Jordan','Joss','Leonard','Louis','Lukas','Lyes','Manu','Mathis M','Mathis O','Maxime B','Maxime W','Mael','Nathan','Nael','Noé','Paul N','Paul Z','Quentin','Romain','Roman','Theliau','Théo','Thibault','Mathieu','Marceau','Thomas','Tom','Val','Xavier','Tigane','Yann','Didier'];
+const drinks = [ {name:'Bière', price:1.5}, {name:'Pression', price:2}, {name:'Picon', price:2.5}, {name:'Soft', price:1.5} ];
+let entries = JSON.parse(localStorage.getItem(STORAGE_KEY))||[];
+let selectedPlayer = null;
+let selectedDrink = null;
+
+function saveEntries(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); }
+
+function renderPlayers(){
+  const div = document.getElementById('players'); div.innerHTML='';
+  players.forEach(p=>{
+    const btn = document.createElement('button'); btn.textContent=p; btn.className='btn';
+    btn.onclick=()=>{
+      selectedPlayer = p;
+      tryAddEntry();
+    };
+    div.appendChild(btn);
+  });
+}
+
+function renderDrinks(){
+  const div = document.getElementById('drinks'); div.innerHTML='';
+  drinks.forEach(d=>{
+    const btn = document.createElement('button'); btn.textContent=`${d.name} (${d.price}€)`; btn.className='btn';
+    btn.onclick=()=>{
+      selectedDrink = d;
+      tryAddEntry();
+    };
+    div.appendChild(btn);
+  });
+}
+
+function tryAddEntry(){
+  if(!selectedPlayer || !selectedDrink) return;
+  const entry = { ts:new Date().toLocaleString(), player:selectedPlayer, drink:selectedDrink.name, price:selectedDrink.price };
+  entries.push(entry);
+  saveEntries();
+  renderHistory(); renderSummary();
+  selectedPlayer = null;
+  selectedDrink = null;
+}
+
+function renderHistory(){
+  const tbody = document.getElementById('history'); tbody.innerHTML='';
+  entries.slice().reverse().forEach(e=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${e.ts}</td><td>${e.player}</td><td>${e.drink}</td><td>${e.price.toFixed(2)}€</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function deletePlayerEntries(player){
+  entries = entries.filter(e=>e.player!==player);
+  saveEntries();
+  renderHistory(); renderSummary();
+}
+
+function renderSummary(){
+  const div = document.getElementById('summary'); div.innerHTML='';
+  const sum = {};
+  entries.forEach(e=>{ sum[e.player]=(sum[e.player]||0)+e.price; });
+  for(const [p,v] of Object.entries(sum)){
+    const container = document.createElement('div'); container.className='summary-item';
+    const text = document.createElement('span'); text.textContent=`${p}: ${v.toFixed(2)}€`;
+    const btn = document.createElement('button'); btn.textContent='Supprimer'; btn.className='btn';
+    btn.onclick=()=>deletePlayerEntries(p);
+    container.appendChild(text); container.appendChild(btn);
+    div.appendChild(container);
+  }
+}
+
+renderPlayers(); renderDrinks(); renderHistory(); renderSummary();
+</script>
+</body>
+</html>
